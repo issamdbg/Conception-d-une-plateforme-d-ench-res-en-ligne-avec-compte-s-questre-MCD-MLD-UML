@@ -1,0 +1,74 @@
+@startuml 07_uml_activity
+title Diagramme d'activités UML — Processus complet de bout en bout
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+
+|Vendeur|
+start
+:Déposer lot (titre, desc., photos);
+
+|Système / Séquestre|
+if (LOT_DE_VALEUR ?) then (oui)
+  |Expert|
+  repeat
+    :Mandater & évaluer le lot (RG09);
+    if (Avis valide ?) then (non)
+      :Saisir motifRejet (RG08);
+      |Vendeur|
+      :Corriger descriptif / pièces;
+    else (oui)
+      break
+    endif
+  repeat while (Ré-expertise ?)
+endif
+
+|Système / Séquestre|
+:Programmer enchère (dateDebut < dateFin);
+:Ouvrir enchère (En cours);
+
+|Acheteur|
+:Accepter CGU & verser caution 20 %;
+:Placer offres / achat immédiat;
+
+|Système / Séquestre|
+:Contrôler pasMin, anti-sniping (+2 min)\net clôturer l'enchère;
+if (Offre >= prixReserve ?) then (non)
+  :Déclarer Infructueuse\n& restituer cautions;
+  stop
+else (oui)
+  :Adjuger & restituer cautions perdants;
+endif
+
+|Acheteur|
+:Régler le solde restant (80 %) sous 48 h;
+
+|Système / Séquestre|
+if (Solde payé <= 48 h ?) then (non)
+  :Défaut de paiement\n& saisir caution 20 % (RG15);
+  stop
+else (oui)
+  :Déclencher la livraison;
+endif
+
+|Livreur|
+:Livrer le lot au destinataire;
+if (Réception confirmée ?) then (oui)
+  |Système / Séquestre|
+  :Libérer les fonds séquestrés\nvers le RIB vendeur (RG21);
+  stop
+else (non : anomalie)
+  |Système / Séquestre|
+  :Ouvrir litige & geler les fonds (RG22);
+  |Admin|
+  :Instruire & arbitrer le litige;
+  if (Décision ?) then (Remboursement)
+    |Système / Séquestre|
+    :Rembourser l'acheteur;
+    stop
+  else (Libération)
+    |Système / Séquestre|
+    :Libérer les fonds au vendeur;
+    stop
+  endif
+endif
+@enduml

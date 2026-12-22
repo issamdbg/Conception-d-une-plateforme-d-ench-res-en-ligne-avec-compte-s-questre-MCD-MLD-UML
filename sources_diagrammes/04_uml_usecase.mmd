@@ -1,0 +1,26 @@
+flowchart LR
+    U([Utilisateur]) --> UC_Auth((S'inscrire / S'authentifier))
+    U --> UC_Cons((Consulter les lots))
+    V([Vendeur]) --> UC_Dep((Déposer un lot))
+    V --> UC_Prog((Programmer / Annuler enchère))
+    E([Expert]) --> UC_Exp((Expertiser un lot))
+    A([Acheteur]) --> UC_Caut((Verser caution 20%))
+    A --> UC_Offre((Placer une offre))
+    A --> UC_Achat((Acheter immédiatement))
+    A --> UC_Solde((Payer solde 80%))
+    A --> UC_LitOuv((Ouvrir un litige))
+    V --> UC_LitOuv
+    L([Livreur]) --> UC_Liv((Confirmer la livraison))
+    AD([Admin]) --> UC_LitArb((Arbitrer un litige / Modérer))
+
+    UC_Offre -.->|include| UC_Verif((Vérifier caution active))
+    UC_Achat -.->|include| UC_Verif
+    UC_Prol((Prolonger anti-sniping +2 min)) -.->|"extend [offre < 2 min]"| UC_Offre
+    UC_Liv -.->|"include (=)"| UC_Lib((Libérer le séquestre))
+
+    SQ[[Acquéreur / Séquestre]]
+    UC_Caut --> SQ
+    UC_Verif --> SQ
+    UC_Solde --> SQ
+    UC_Lib --> SQ
+    UC_Rest((Restituer / Saisir caution)) --> SQ

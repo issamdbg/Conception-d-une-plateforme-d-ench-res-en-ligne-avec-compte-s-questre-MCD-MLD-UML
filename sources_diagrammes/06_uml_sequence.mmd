@@ -1,0 +1,39 @@
+sequenceDiagram
+    actor A as :Acheteur
+    participant UI as :Interface Client
+    participant SRV as :Serveur API/WS
+    participant SQ as :Acquéreur / Séquestre
+    participant DB as :BD (Transaction)
+    participant BC as :Interfaces Clients (Broadcast)
+
+    A->>UI: placerOffre(idEnchere, montantOffre)
+    UI->>SRV: envoyerOffreWS(idEnchere, idAcheteur, montantOffre)
+    SRV->>DB: chargerEnchereEtProprietaire(idEnchere)
+    DB-->>SRV: (idVendeur, etat, prixCourant, pasMin, dateFin)
+    SRV->>SQ: verifCaution(idEnchere, idAcheteur)
+    SQ-->>SRV: (statutCaution, idCaution)
+    alt idAcheteur == idVendeur (RG20)
+        SRV-->>UI: refus("Vendeur exclu de son lot")
+        UI-->>A: afficherErreur()
+    else statutCaution != BLOQUEE (RG13)
+        SRV-->>UI: refus("Caution 20% requise")
+        UI-->>A: afficherErreur()
+    else etat in {En cours, Prolongée}
+        SRV->>DB: BEGIN / SELECT FOR UPDATE / verifierPas
+        DB-->>SRV: OK | PAS_INSUFFISANT
+        alt PAS_INSUFFISANT (RG17)
+            SRV->>DB: ROLLBACK
+            SRV-->>UI: refus("Offre < pasMin")
+            UI-->>A: afficherErreur()
+        else OK
+            SRV->>DB: INSERT OFFRE(montantOffre, horodatage, idCaution)
+            opt dateFin - now < 2 min (RG19)
+                SRV->>DB: UPDATE ENCHERE SET dateFin += 2 min
+            end
+            SRV->>DB: COMMIT
+            DB-->>SRV: confirmCommit(idOffre, nouvelleDateFin)
+            SRV->>BC: broadcastWS("offreValidee", idOffre, montantOffre, nouvelleDateFin)
+            SRV-->>UI: accuseReception(idOffre)
+            UI-->>A: afficherConfirmation()
+        end
+    end

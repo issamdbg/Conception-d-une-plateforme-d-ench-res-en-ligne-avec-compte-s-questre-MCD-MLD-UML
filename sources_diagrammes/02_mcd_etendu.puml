@@ -1,0 +1,111 @@
+@startuml 02_mcd_etendu
+title MCD Étendu Unifié — Spécialisations (T, XT) et 6 contraintes inter-associations Merise
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam FontName Segoe UI
+
+entity UTILISATEUR {
+  <u>idUser</u>
+  nom, email, telephone
+  motDePasseHash, dateCreation, estActif
+}
+entity ACHETEUR
+entity VENDEUR { rib }
+entity EXPERT { specialite }
+entity ADMIN { niveauHabilitation }
+
+entity CATEGORIE {
+  <u>idCategorie</u>
+  libelle
+}
+entity ARTICLE_LOT {
+  <u>idLot</u>
+  titre, description, photosUrl
+  valeurEstimee, prixReserve
+}
+entity LOT_STANDARD { etatUsage }
+entity LOT_DE_VALEUR { certificatAuthenticite }
+
+entity EXPERTISE {
+  <u>idExpertise</u>
+  dateExpertise, avis
+  motifRejet, valeurExpertisee
+}
+entity ENCHERE {
+  <u>idEnchere</u>
+  dateDebut, dateFin
+  prixDepart, pasMin, achatImmediat, etat
+}
+entity DECISION_CLOTURE {
+  <u>idDecision</u>
+  dateDecision, typeIssue, commentaire
+}
+entity CAUTION_SEQUESTRE {
+  <u>idCaution</u>
+  tauxCaution, montantCaution
+  dateVersement, statutCaution
+}
+entity OFFRE {
+  <u>idOffre</u>
+  montantOffre, horodatage
+}
+entity PAIEMENT_SOLDE {
+  <u>idPaiement</u>
+  montantPaiement, montantSolde
+  datePaiement, statutPaiement
+}
+entity LIVRAISON {
+  <u>idLivraison</u>
+  adresseLivraison, statutLivraison
+  dateConfirmation
+}
+entity LITIGE {
+  <u>idLitige</u>
+  dateOuverture, motifLitige
+  statutLitige, decisionArbitrage, dateDecision
+}
+
+' Héritage 1 : Totalité (T) avec chevauchement
+UTILISATEUR <|-- ACHETEUR : T (chevauchement)
+UTILISATEUR <|-- VENDEUR : T (chevauchement)
+UTILISATEUR <|-- EXPERT : T (chevauchement)
+UTILISATEUR <|-- ADMIN : T (tâches séparées)
+
+' Héritage 2 : Partition (XT)
+ARTICLE_LOT <|-- LOT_STANDARD : XT (partition)
+ARTICLE_LOT <|-- LOT_DE_VALEUR : XT (partition)
+
+' Associations cœur + contraintes
+CATEGORIE "0,n" -- "1,1" ARTICLE_LOT : Classer
+VENDEUR "0,n" -- "1,1" ARTICLE_LOT : Déposer
+EXPERT "0,n" -- "0,n" ARTICLE_LOT : Mandater_Expert (dateMandat)
+note "Contrainte X (RG09) :\nDéposer ⊗ Mandater_Expert\n(UTILISATEUR ↔ ARTICLE_LOT)" as N_X
+
+ARTICLE_LOT "0,n" -- "1,1" EXPERTISE : Évaluer
+EXPERT "0,n" -- "1,1" EXPERTISE : Réaliser
+note "Absence de contrainte (∅) :\nClasser vs Évaluer\n(RG05, RG08)" as N_ABS
+
+ARTICLE_LOT "0,n" -- "1,1" ENCHERE : Soumettre
+ACHETEUR "0,n" -- "0,n" ENCHERE : Inscrire_Reglement (dateAcceptation)
+ACHETEUR "0,n" -- "0,1" ENCHERE : Adjuger_A (dateAdjudication)
+ACHETEUR "0,n" -- "0,n" ENCHERE : Suivre_Favori (dateAjout)
+note "Contrainte I (RG04, RG14) :\nAdjuger_A ⊆ Inscrire_Reglement\nAbsence (∅) : Suivre_Favori vs Inscrire_Reglement" as N_I
+
+ENCHERE "0,1" -- "1,1" DECISION_CLOTURE : Clôturer
+ACHETEUR "0,n" -- "1,1" CAUTION_SEQUESTRE : Verser
+ENCHERE "0,n" -- "1,1" CAUTION_SEQUESTRE : Garantir
+CAUTION_SEQUESTRE "0,n" -- "1,1" OFFRE : Couvrir
+
+CAUTION_SEQUESTRE "0,1" -- "0,n" DECISION_CLOTURE : Restituer / Saisir / Imputer
+note "Contrainte XT (RG15, RG16) :\nRestituer ⊕ Saisir ⊕ Imputer\n(toute caution traitée à la clôture)" as N_XT
+
+ENCHERE "0,1" -- "1,1" PAIEMENT_SOLDE : Régler
+ENCHERE "0,1" -- "1,1" LIVRAISON : Livrer
+LIVRAISON "0,1" -- "0,1" PAIEMENT_SOLDE : Confirmer_Reception / Liberer_Sequestre
+note "Contrainte = (RG21) :\nConfirmer_Reception = Liberer_Sequestre\n(LIVRAISON ↔ PAIEMENT_SOLDE)" as N_EQ
+
+LIVRAISON "0,1" -- "1,1" LITIGE : Contester
+UTILISATEUR "0,n" -- "1,1" LITIGE : Ouvrir
+ADMIN "0,n" -- "0,1" LITIGE : Arbitrer
+@enduml

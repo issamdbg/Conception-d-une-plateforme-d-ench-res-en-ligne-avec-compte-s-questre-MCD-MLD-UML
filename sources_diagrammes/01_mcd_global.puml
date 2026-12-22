@@ -1,0 +1,124 @@
+@startuml 01_mcd_global
+title MCD Global — Plateforme d'enchères sécurisée par compte séquestre (10 entités)
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #0A2540
+  HeaderBackgroundColor #0A2540
+  FontColor #0F172A
+  AttributeFontName Consolas
+  FontSize 11
+}
+
+entity CATEGORIE {
+  <u>idCategorie</u>
+  --
+  libelle
+}
+
+entity ARTICLE_LOT {
+  <u>idLot</u>
+  --
+  titre
+  description
+  photosUrl
+  valeurEstimee
+  prixReserve
+}
+
+entity EXPERTISE {
+  <u>idExpertise</u>
+  --
+  dateExpertise
+  avis
+  motifRejet
+  valeurExpertisee
+}
+
+entity UTILISATEUR {
+  <u>idUser</u>
+  --
+  nom
+  email
+  telephone
+  motDePasseHash
+  dateCreation
+  estActif
+}
+
+entity ENCHERE {
+  <u>idEnchere</u>
+  --
+  dateDebut
+  dateFin
+  prixDepart
+  pasMin
+  achatImmediat
+  etat
+}
+
+entity CAUTION_SEQUESTRE {
+  <u>idCaution</u>
+  --
+  tauxCaution
+  montantCaution
+  dateVersement
+  statutCaution
+}
+
+entity OFFRE {
+  <u>idOffre</u>
+  --
+  montantOffre
+  horodatage
+}
+
+entity PAIEMENT_SOLDE {
+  <u>idPaiement</u>
+  --
+  montantPaiement
+  montantSolde
+  datePaiement
+  statutPaiement
+}
+
+entity LIVRAISON {
+  <u>idLivraison</u>
+  --
+  adresseLivraison
+  statutLivraison
+  dateConfirmation
+}
+
+entity LITIGE {
+  <u>idLitige</u>
+  --
+  dateOuverture
+  motifLitige
+  statutLitige
+  decisionArbitrage
+  dateDecision
+}
+
+CATEGORIE "0,n" -- "1,1" ARTICLE_LOT : Classer
+UTILISATEUR "0,n" -- "1,1" ARTICLE_LOT : Déposer
+ARTICLE_LOT "0,n" -- "1,1" EXPERTISE : Évaluer
+UTILISATEUR "0,n" -- "1,1" EXPERTISE : Réaliser
+ARTICLE_LOT "0,n" -- "1,1" ENCHERE : Soumettre
+UTILISATEUR "0,n" -- "1,1" CAUTION_SEQUESTRE : Verser
+ENCHERE "0,n" -- "1,1" CAUTION_SEQUESTRE : Garantir
+CAUTION_SEQUESTRE "0,n" -- "1,1" OFFRE : Couvrir
+ENCHERE "0,1" -- "1,1" PAIEMENT_SOLDE : Régler
+ENCHERE "0,1" -- "1,1" LIVRAISON : Livrer
+LIVRAISON "0,1" -- "1,1" LITIGE : Contester
+UTILISATEUR "0,n" -- "1,1" LITIGE : Ouvrir
+UTILISATEUR "0,n" -- "0,1" LITIGE : Arbitrer
+
+note bottom of OFFRE
+  Non-redondance : l'enchère et l'émetteur
+  sont déduits via OFFRE -> CAUTION_SEQUESTRE
+  -> (ENCHERE, UTILISATEUR).
+end note
+@enduml

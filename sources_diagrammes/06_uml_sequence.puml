@@ -1,0 +1,45 @@
+@startuml 06_uml_sequence
+title Séquence UML — Placer une offre en temps réel
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+
+actor Acheteur as A
+participant ":Interface Client" as UI
+participant ":Serveur API/WS" as SRV
+participant ":Acquéreur / Séquestre" as SQ
+database ":BD (Transaction)" as DB
+collections ":Interfaces Clients\n(Broadcast WS)" as BC
+
+A -> UI : 1. placerOffre(idEnchere, montantOffre)
+UI -> SRV : 2. envoyerOffreWS(idEnchere, idAcheteur, montantOffre)
+SRV -> DB : 3. chargerEnchereEtProprietaire(idEnchere)
+DB --> SRV : 4. (idVendeur, etat, prixCourant, pasMin, dateFin)
+SRV -> SQ : 5. verifCaution(idEnchere, idAcheteur)
+SQ --> SRV : 6. (statutCaution, idCaution)
+
+alt idAcheteur == idVendeur [RG20]
+  SRV --> UI : refus("Vendeur exclu de son propre lot")
+  UI --> A : afficherErreur(refus)
+else statutCaution != BLOQUEE [RG13]
+  SRV --> UI : refus("Caution séquestre 20 % requise")
+  UI --> A : afficherErreur(refus)
+else etat in {En cours, Prolongée}
+  SRV -> DB : 7. BEGIN ; SELECT ... FOR UPDATE ; verifierPas(montantOffre)
+  DB --> SRV : 8. resControle(OK | PAS_INSUFFISANT)
+  alt PAS_INSUFFISANT [RG17]
+    SRV -> DB : ROLLBACK
+    SRV --> UI : refus("Offre < montantCourant + pasMin")
+    UI --> A : afficherErreur(refus)
+  else OK
+    SRV -> DB : 9. INSERT INTO OFFRE(montantOffre, horodatage, idCaution)
+    opt dateFin - now < 2 min [RG19 : anti-sniping]
+      SRV -> DB : 10. UPDATE ENCHERE SET dateFin += 2 min, etat='Prolongée'
+    end
+    SRV -> DB : 11. COMMIT
+    DB --> SRV : 12. confirmCommit(idOffre, nouvelleDateFin)
+    SRV -> BC : 13. broadcastWS("offreValidee", idOffre, montantOffre, nouvelleDateFin)
+    SRV --> UI : 14. accuseReception(idOffre)
+    UI --> A : 15. afficherConfirmation(montantOffre, nouvelleDateFin)
+  end
+end
+@enduml

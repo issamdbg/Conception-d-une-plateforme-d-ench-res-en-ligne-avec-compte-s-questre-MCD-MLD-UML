@@ -1,0 +1,97 @@
+erDiagram
+    %% MCD Global — Plateforme de vente aux encheres en ligne securisee par compte sequestre
+    %% Alignement : Rapport corrige (Chapitre 3, Table 5 & Figure 2) — 10 entites, 13 associations
+
+    CATEGORIE ||--o{ ARTICLE_LOT : "Classer (0,n / 1,1)"
+    UTILISATEUR ||--o{ ARTICLE_LOT : "Deposer (0,n / 1,1)"
+    ARTICLE_LOT ||--o{ EXPERTISE : "Evaluer (0,n / 1,1)"
+    UTILISATEUR ||--o{ EXPERTISE : "Realiser (0,n / 1,1)"
+    ARTICLE_LOT ||--o{ ENCHERE : "Soumettre (0,n / 1,1)"
+    UTILISATEUR ||--o{ CAUTION_SEQUESTRE : "Verser (0,n / 1,1)"
+    ENCHERE ||--o{ CAUTION_SEQUESTRE : "Garantir (0,n / 1,1)"
+    CAUTION_SEQUESTRE ||--o{ OFFRE : "Couvrir (0,n / 1,1)"
+    ENCHERE ||--o| PAIEMENT_SOLDE : "Regler (0,1 / 1,1)"
+    ENCHERE ||--o| LIVRAISON : "Livrer (0,1 / 1,1)"
+    LIVRAISON ||--o| LITIGE : "Contester (0,1 / 1,1)"
+    UTILISATEUR ||--o{ LITIGE : "Ouvrir (0,n / 1,1)"
+    UTILISATEUR |o--o{ LITIGE : "Arbitrer (0,n / 0,1)"
+
+    CATEGORIE {
+        bigint idCategorie PK
+        varchar libelle UK
+    }
+
+    ARTICLE_LOT {
+        bigint idLot PK
+        varchar titre
+        varchar description
+        varchar photosUrl
+        decimal valeurEstimee
+        decimal prixReserve
+    }
+
+    EXPERTISE {
+        bigint idExpertise PK
+        datetime dateExpertise
+        enum avis "VALIDEE | REJETEE"
+        varchar motifRejet "requis si REJETEE"
+        decimal valeurExpertisee
+    }
+
+    UTILISATEUR {
+        bigint idUser PK
+        varchar nom
+        varchar email UK
+        varchar telephone
+        varchar motDePasseHash
+        datetime dateCreation
+        boolean estActif
+    }
+
+    ENCHERE {
+        bigint idEnchere PK
+        datetime dateDebut
+        datetime dateFin
+        decimal prixDepart
+        decimal pasMin
+        decimal achatImmediat
+        enum etat "15 etats CVO"
+    }
+
+    CAUTION_SEQUESTRE {
+        bigint idCaution PK
+        decimal tauxCaution "20.00 %"
+        decimal montantCaution
+        datetime dateVersement
+        enum statutCaution "BLOQUEE | RESTITUEE | SAISIE | IMPUTEE"
+    }
+
+    OFFRE {
+        bigint idOffre PK
+        decimal montantOffre
+        datetime horodatage
+    }
+
+    PAIEMENT_SOLDE {
+        bigint idPaiement PK
+        decimal montantPaiement
+        decimal montantSolde
+        datetime datePaiement
+        enum statutPaiement "EN_ATTENTE | VALIDE | REMBOURSE"
+    }
+
+    LIVRAISON {
+        bigint idLivraison PK
+        varchar adresseLivraison
+        enum statutLivraison "EN_COURS | CONFIRMEE | LITIGE"
+        datetime dateConfirmation
+    }
+
+    LITIGE {
+        bigint idLitige PK
+        datetime dateOuverture
+        varchar motifLitige
+        enum statutLitige "OUVERT | RESOLU | CLOS"
+        enum decisionArbitrage "REMBOURSEMENT_ACHETEUR | LIBERATION_VENDEUR"
+        datetime dateDecision
+    }

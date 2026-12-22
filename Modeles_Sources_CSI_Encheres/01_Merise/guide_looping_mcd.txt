@@ -1,0 +1,187 @@
+================================================================================
+GUIDE DE RECRÉATION RAPIDE DANS LOOPING MCD (.loo)
+Projet CSI : Plateforme de vente aux enchères en ligne sécurisée par compte séquestre
+Auteurs    : Issam El Boudounti & Sami El Idrissi | Encadrante : Pr Imane HADDAR
+Année      : 2026–2027 | EMSI — 3e année IIR
+Source     : Rapport corrigé (Chapitres 3, 4 et 5 — alignement 100 % 3NF)
+================================================================================
+
+NOTE : Le logiciel Looping MCD génère des fichiers binaires propriétaires (.loo).
+Ce guide fournit la liste exhaustive et exacte de tous les objets à placer sur
+le canevas Looping pour reproduire le MCD Global (10 entités / 13 associations)
+puis le MCD Étendu (spécialisations T/XT + DECISION_CLOTURE + 6 contraintes).
+
+--------------------------------------------------------------------------------
+1. ENTITÉS DU NOYAU (MCD GLOBAL — 10 ENTITÉS)
+--------------------------------------------------------------------------------
+Convention : [PK] = identifiant souligné | [UK] = contrainte d'unicité logique.
+
+1) CATEGORIE
+   - [PK] idCategorie      : BIGINT (8 octets)
+   - [UK] libelle          : VARCHAR(100)
+
+2) ARTICLE_LOT
+   - [PK] idLot            : BIGINT (8 octets)
+   -      titre            : VARCHAR(150)
+   -      description      : VARCHAR(2000)      (information loyale, Loi 31-08)
+   -      photosUrl        : VARCHAR(500)       (URI manifeste atomique, RG05)
+   -      valeurEstimee    : DECIMAL(12,2)      (> 0)
+   -      prixReserve      : DECIMAL(12,2)      (backend uniquement, >= montantCaution)
+
+3) EXPERTISE
+   - [PK] idExpertise      : BIGINT (8 octets)
+   -      dateExpertise    : DATETIME
+   -      avis             : ENUM('VALIDEE','REJETEE')
+   -      motifRejet       : VARCHAR(500)       (obligatoire si REJETEE, RG08)
+   -      valeurExpertisee : DECIMAL(12,2)      (> 0 si VALIDEE)
+
+4) UTILISATEUR
+   - [PK] idUser           : BIGINT (8 octets)
+   -      nom              : VARCHAR(120)
+   - [UK] email            : VARCHAR(254)       (RG01, Loi 09-08)
+   -      telephone        : VARCHAR(20)        (Loi 09-08)
+   -      motDePasseHash   : VARCHAR(255)       (RG01)
+   -      dateCreation     : DATETIME
+   -      estActif         : BOOLEAN            (défaut TRUE, RG03)
+
+5) ENCHERE
+   - [PK] idEnchere        : BIGINT (8 octets)
+   -      dateDebut        : DATETIME           (< dateFin, RG10)
+   -      dateFin          : DATETIME           (prolongable +2 min, RG19)
+   -      prixDepart       : DECIMAL(12,2)      (> 0)
+   -      pasMin           : DECIMAL(12,2)      (> 0)
+   -      achatImmediat    : DECIMAL(12,2)      (nullable, > prixDepart, RG18)
+   -      etat             : ENUM(15 états CVO)
+
+6) CAUTION_SEQUESTRE
+   - [PK] idCaution        : BIGINT (8 octets)
+   -      tauxCaution      : DECIMAL(5,2)       (fixé à 20,00 %, RG13)
+   -      montantCaution   : DECIMAL(12,2)      (20 % x max(prixDepart, valeurEstimee))
+   -      dateVersement    : DATETIME
+   -      statutCaution    : ENUM('BLOQUEE','RESTITUEE','SAISIE','IMPUTEE')
+
+7) OFFRE
+   - [PK] idOffre          : BIGINT (8 octets)
+   -      montantOffre     : DECIMAL(12,2)      (respecte pasMin, RG17)
+   -      horodatage       : DATETIME           (horodatage serveur, Loi 43-20)
+   (Ne PAS ajouter de lien direct vers UTILISATEUR ni vers ENCHERE : 3NF !)
+
+8) PAIEMENT_SOLDE
+   - [PK] idPaiement       : BIGINT (8 octets)
+   -      montantPaiement  : DECIMAL(12,2)      (prix final P, RG14)
+   -      montantSolde     : DECIMAL(12,2)      (P - montantCaution, ~80 %)
+   -      datePaiement     : DATETIME           (<= 48 h, RG14)
+   -      statutPaiement   : ENUM('EN_ATTENTE','VALIDE','REMBOURSE')
+
+9) LIVRAISON
+   - [PK] idLivraison      : BIGINT (8 octets)
+   -      adresseLivraison : VARCHAR(255)       (Loi 09-08)
+   -      statutLivraison  : ENUM('EN_COURS','CONFIRMEE','LITIGE')
+   -      dateConfirmation : DATETIME           (déclenche libération, RG21)
+
+10) LITIGE
+    - [PK] idLitige          : BIGINT (8 octets)
+    -      dateOuverture     : DATETIME
+    -      motifLitige       : VARCHAR(500)     (obligatoire, RG22)
+    -      statutLitige      : ENUM('OUVERT','RESOLU','CLOS')
+    -      decisionArbitrage : ENUM('REMBOURSEMENT_ACHETEUR','LIBERATION_VENDEUR')
+    -      dateDecision      : DATETIME         (nullable)
+
+--------------------------------------------------------------------------------
+2. ENTITÉ AJOUTÉE DANS LE MCD ÉTENDU
+--------------------------------------------------------------------------------
+11) DECISION_CLOTURE
+    - [PK] idDecision      : BIGINT (8 octets)
+    -      dateDecision    : DATETIME
+    -      typeIssue       : ENUM('ADJUGEE','INFRUCTUEUSE','ANNULEE')
+    -      commentaire     : VARCHAR(500)       (nullable)
+
+--------------------------------------------------------------------------------
+3. SPÉCIALISATIONS / HÉRITAGES (MENU "HÉRITAGE" DE LOOPING)
+--------------------------------------------------------------------------------
+Dans Looping : sélectionner l'entité mère -> outil "Héritage / Sous-type".
+
+Héritage 1 : UTILISATEUR — Contrainte : T (Totalité, chevauchement autorisé*)
+  * Paramétrage Looping : cocher "Totalité" (T), NE PAS cocher "Exclusion".
+  * Sous-types :
+    - ACHETEUR (aucun attribut propre)
+    - VENDEUR  : [UK] rib VARCHAR(24)
+    - EXPERT   :      specialite VARCHAR(100)
+    - ADMIN    :      niveauHabilitation VARCHAR(40)  (*tâches séparées, RG02)
+  * Stratégie MLD choisie : table mère + 4 tables filles (#idUser = PK et FK).
+
+Héritage 2 : ARTICLE_LOT — Contrainte : XT (Partition, RG06)
+  * Paramétrage Looping : cocher "Exclusion" ET "Totalité" (XT).
+  * Sous-types :
+    - LOT_STANDARD  : etatUsage VARCHAR(60)
+    - LOT_DE_VALEUR : certificatAuthenticite VARCHAR(120)
+  * Stratégie MLD choisie : table unique ARTICLE_LOT + discriminant typeLot
+    (attribut MLD ENUM('LOT_STANDARD','LOT_DE_VALEUR') + CHECK exclusif).
+
+--------------------------------------------------------------------------------
+4. ASSOCIATIONS ET CARDINALITÉS (MCD GLOBAL + MCD ÉTENDU)
+--------------------------------------------------------------------------------
+Format : Association | Entité A (card.) — Entité B (card.) | Attributs portés
+
+[Noyau MCD Global — 13 associations]
+1.  Classer            | CATEGORIE (0,n)          — ARTICLE_LOT (1,1)
+2.  Deposer            | VENDEUR* (0,n)           — ARTICLE_LOT (1,1)
+3.  Evaluer            | ARTICLE_LOT (0,n)        — EXPERTISE (1,1)        [RG08]
+4.  Realiser           | EXPERT* (0,n)            — EXPERTISE (1,1)        [RG08]
+5.  Soumettre          | ARTICLE_LOT (0,n)        — ENCHERE (1,1)          [RG11]
+6.  Verser             | ACHETEUR* (0,n)          — CAUTION_SEQUESTRE (1,1)
+7.  Garantir           | ENCHERE (0,n)            — CAUTION_SEQUESTRE (1,1)
+8.  Couvrir            | CAUTION_SEQUESTRE (0,n)  — OFFRE (1,1)            [3NF]
+9.  Regler             | ENCHERE (0,1)            — PAIEMENT_SOLDE (1,1)
+10. Livrer             | ENCHERE (0,1)            — LIVRAISON (1,1)
+11. Contester          | LIVRAISON (0,1)          — LITIGE (1,1)
+12. Ouvrir             | UTILISATEUR (0,n)        — LITIGE (1,1)
+13. Arbitrer           | ADMIN* (0,n)             — LITIGE (0,1)
+    (* Dans le MCD Global avant spécialisation, relier à UTILISATEUR.)
+
+[Ajouts du MCD Étendu — 9 associations complémentaires]
+14. Mandater_Expert    | EXPERT (0,n)             — ARTICLE_LOT (0,n)      | dateMandat
+15. Inscrire_Reglement | ACHETEUR (0,n)           — ENCHERE (0,n)          | dateAcceptation
+16. Adjuger_A          | ACHETEUR (0,n)           — ENCHERE (0,1)          | dateAdjudication
+17. Suivre_Favori      | ACHETEUR (0,n)           — ENCHERE (0,n)          | dateAjout
+18. Cloturer           | ENCHERE (0,1)            — DECISION_CLOTURE (1,1)
+19. Restituer          | CAUTION_SEQUESTRE (0,1)  — DECISION_CLOTURE (0,n) | dateRestitution
+20. Saisir             | CAUTION_SEQUESTRE (0,1)  — DECISION_CLOTURE (0,n) | motifSaisie
+21. Imputer            | CAUTION_SEQUESTRE (0,1)  — DECISION_CLOTURE (0,n) | montantImpute
+22. Confirmer_Reception| LIVRAISON (0,1)          — PAIEMENT_SOLDE (0,1)   | dateConfirmationLivreur
+23. Liberer_Sequestre  | LIVRAISON (0,1)          — PAIEMENT_SOLDE (0,1)   | dateLiberationFonds, referenceVirement
+
+--------------------------------------------------------------------------------
+5. LES 6 CONTRAINTES INTER-ASSOCIATIONS (OUTIL "CONTRAINTE" DE LOOPING)
+--------------------------------------------------------------------------------
+1) X (Exclusion / ⊗) : Deposer ⊗ Mandater_Expert
+   Mêmes entités : UTILISATEUR (VENDEUR/EXPERT) ↔ ARTICLE_LOT (RG09).
+
+2) I (Inclusion / ⊆) : Adjuger_A ⊆ Inscrire_Reglement
+   Mêmes entités : ACHETEUR ↔ ENCHERE (RG04, RG14).
+   (Sens de la flèche dans Looping : de Adjuger_A vers Inscrire_Reglement.)
+
+3) T (Totalité) : spécialisation UTILISATEUR (≥ 1 rôle, chevauchement permis).
+   (RG02 — aucun attribut fantôme « actif ».)
+
+4) XT (Partition / ⊕) : Restituer ⊕ Saisir ⊕ Imputer
+   Mêmes entités : CAUTION_SEQUESTRE ↔ DECISION_CLOTURE (RG15, RG16).
+
+5) = (Égalité) : Confirmer_Reception = Liberer_Sequestre
+   Mêmes entités : LIVRAISON ↔ PAIEMENT_SOLDE (RG21).
+
+6) ∅ (Absence de contrainte particulière) :
+   Classer vs Evaluer (RG05, RG08) ; Suivre_Favori vs Inscrire_Reglement.
+   (Ne tracer aucun symbole CIF/contrainte entre ces associations dans Looping.)
+
+--------------------------------------------------------------------------------
+6. VÉRIFICATION APRÈS GÉNÉRATION MLD DANS LOOPING
+--------------------------------------------------------------------------------
+- Confirmer que Looping génère 22 tables relationnelles exactes.
+- Vérifier que OFFRE ne contient PAS #idEnchere (uniquement #idCaution).
+- Vérifier que ENCHERE ne contient PAS #idVendeur.
+- Vérifier UNIQUE sur : email, rib, libelle, DECISION_CLOTURE(#idEnchere),
+  PAIEMENT_SOLDE(#idEnchere), LIVRAISON(#idEnchere), LITIGE(#idLivraison),
+  LIBERATION_SEQUESTRE(#idPaiement) et CAUTION_SEQUESTRE(#idAcheteur, #idEnchere).
+- Vérifier l'absence de UNIQUE sur EXPERTISE(#idLot) (ré-expertise RG08).
+================================================================================

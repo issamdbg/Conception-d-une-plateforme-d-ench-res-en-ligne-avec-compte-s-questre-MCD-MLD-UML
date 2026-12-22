@@ -1,0 +1,73 @@
+@startuml 01_use_case
+title Diagramme de cas d'utilisation UML — Plateforme d'enchères sécurisée
+left to right direction
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam actor {
+  BorderColor #0A2540
+  BackgroundColor #FFFFFF
+}
+skinparam usecase {
+  BackgroundColor #F8FAFC
+  BorderColor #0A2540
+  ArrowColor #0A2540
+}
+
+actor "Utilisateur" as U
+actor "Vendeur" as V
+actor "Acheteur" as A
+actor "Expert" as E
+actor "Livreur" as L
+actor "Admin" as AD
+actor "Acquéreur / Séquestre\n(M2T, Saham, ex-CMI)" as SQ <<system>>
+
+U <|-- V
+U <|-- A
+U <|-- E
+U <|-- AD
+
+rectangle "Plateforme d'enchères sécurisée par compte séquestre" {
+  usecase "S'inscrire / S'authentifier" as UC_Auth
+  usecase "Consulter les lots" as UC_Cons
+  usecase "Déposer un lot" as UC_Dep
+  usecase "Programmer / Annuler une enchère" as UC_Prog
+  usecase "Expertiser un lot" as UC_Exp
+  usecase "Verser une caution (20 %)" as UC_Caut #ECFDF5
+  usecase "Placer une offre" as UC_Offre
+  usecase "Vérifier caution active (20 %)" as UC_Verif #ECFDF5
+  usecase "Prolonger (anti-sniping +2 min)" as UC_Prol #F0F9FF
+  usecase "Acheter immédiatement" as UC_Achat #F0F9FF
+  usecase "Payer le solde (80 %)" as UC_Solde
+  usecase "Confirmer la livraison" as UC_Liv
+  usecase "Libérer le séquestre" as UC_Lib #ECFDF5
+  usecase "Restituer / Saisir caution" as UC_Rest #ECFDF5
+  usecase "Ouvrir un litige" as UC_LitOuv
+  usecase "Arbitrer un litige / Modérer" as UC_LitArb
+}
+
+U --> UC_Auth
+U --> UC_Cons
+V --> UC_Dep
+V --> UC_Prog
+V --> UC_LitOuv
+E --> UC_Exp
+A --> UC_Caut
+A --> UC_Offre
+A --> UC_Achat
+A --> UC_Solde
+A --> UC_LitOuv
+L --> UC_Liv
+AD --> UC_LitArb
+
+UC_Offre ..> UC_Verif : <<include>>
+UC_Achat ..> UC_Verif : <<include>>
+UC_Prol ..> UC_Offre : <<extend>>\n[offre < 2 min]
+UC_Liv ..> UC_Lib : <<include>>\n{contrainte =}
+
+UC_Caut --> SQ
+UC_Verif --> SQ
+UC_Solde --> SQ
+UC_Lib --> SQ
+UC_Rest --> SQ
+@enduml

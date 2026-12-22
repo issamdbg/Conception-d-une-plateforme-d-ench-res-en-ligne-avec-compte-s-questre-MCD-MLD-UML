@@ -1,0 +1,82 @@
+@startuml 04_activites_bout_en_bout
+title Diagramme d'activités UML — Processus complet de bout en bout (6 couloirs)
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam activity {
+  BackgroundColor #F8FAFC
+  BorderColor #0A2540
+  ArrowColor #0A2540
+  DiamondBackgroundColor #FFFBEB
+  DiamondBorderColor #B45309
+}
+
+|Vendeur|
+start
+:Déposer le lot (titre, description, photosUrl);
+
+|Système / Séquestre|
+if (LOT_DE_VALEUR ?) then (oui)
+  |Expert|
+  repeat
+    :Mandater et évaluer le lot [RG09];
+    if (Avis valide ?) then (oui)
+      break
+    else (non)
+      :Saisir motifRejet [RG08];
+      |Vendeur|
+      :Corriger descriptif et pièces;
+      |Expert|
+    endif
+  repeat while (Ré-expertise demandée ?) is (oui)
+endif
+
+|Système / Séquestre|
+:Programmer enchère (dateDebut < dateFin) [RG10];
+:Ouvrir enchère (En cours);
+
+|Acheteur|
+:Accepter CGU et verser caution 20 % [RG04, RG13];
+:Placer offres / achat immédiat [RG17, RG18];
+
+|Système / Séquestre|
+:Contrôler pasMin, anti-sniping (+2 min) et clôturer;
+if (Offre >= prixReserve ?) then (non)
+  :Déclarer Infructueuse et restituer cautions [RG16];
+  stop
+else (oui)
+  :Adjuger le lot et restituer cautions perdants;
+endif
+
+|Acheteur|
+:Régler le solde restant (80 %) sous 48 h [RG14];
+
+|Système / Séquestre|
+if (Solde payé <= 48 h ?) then (non)
+  :Défaut de paiement et saisir caution 20 % [RG15];
+  stop
+else (oui)
+  :Déclencher la livraison;
+endif
+
+|Livreur|
+:Livrer le lot au destinataire;
+if (Réception confirmée ?) then (oui)
+  |Système / Séquestre|
+  :Libérer les fonds séquestrés vers RIB vendeur [RG21];
+  stop
+else (non : anomalie)
+  |Système / Séquestre|
+  :Ouvrir litige et geler les fonds [RG22];
+  |Admin|
+  :Instruire et arbitrer le litige;
+  if (Décision arbitrage ?) then (REMBOURSEMENT_ACHETEUR)
+    |Système / Séquestre|
+    :Rembourser l'acheteur [RG22];
+    stop
+  else (LIBERATION_VENDEUR)
+    |Système / Séquestre|
+    :Libérer les fonds au vendeur [RG22];
+    stop
+  endif
+endif
+@enduml

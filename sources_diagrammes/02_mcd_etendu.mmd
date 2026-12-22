@@ -1,0 +1,18 @@
+flowchart TB
+    subgraph H1["Spécialisation 1 : UTILISATEUR — Totalité (T)"]
+        U[UTILISATEUR] -->|"T (chevauchement)"| A[ACHETEUR]
+        U -->|"T (chevauchement)"| V[VENDEUR : rib]
+        U -->|"T (chevauchement)"| E[EXPERT : specialite]
+        U -->|"T (séparation tâches)"| AD[ADMIN : niveauHabilitation]
+    end
+    subgraph H2["Spécialisation 2 : ARTICLE_LOT — Partition (XT)"]
+        L[ARTICLE_LOT] -->|"XT"| LS[LOT_STANDARD : etatUsage]
+        L -->|"XT"| LV[LOT_DE_VALEUR : certificatAuthenticite]
+    end
+    V -.->|"Déposer ⊗ Mandater_Expert (X, RG09)"| L
+    E -.->|"Mandater_Expert"| L
+    A -.->|"Adjuger_A ⊆ Inscrire_Reglement (I, RG04/RG14)"| EN[ENCHERE]
+    EN -->|"0,1 / 1,1"| DC[DECISION_CLOTURE]
+    CS[CAUTION_SEQUESTRE] -.->|"Restituer ⊕ Saisir ⊕ Imputer (XT, RG15/RG16)"| DC
+    LIV[LIVRAISON] -.->|"Confirmer_Reception = Liberer_Sequestre (=, RG21)"| PS[PAIEMENT_SOLDE]
+    CAT[CATEGORIE] -.->|"Classer (∅ vs Évaluer)"| L

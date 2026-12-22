@@ -1,0 +1,219 @@
+@startuml 02_classes
+title Diagramme de classes UML — Aligné 1:1 sur le MLD 3NF (17 classes : 1 abstraite + 16 concrètes)
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #0A2540
+  HeaderBackgroundColor #0A2540
+  FontColor #0F172A
+  ArrowColor #0A2540
+}
+
+enum AvisExpertise {
+  VALIDEE
+  REJETEE
+}
+
+enum EtatEnchere {
+  Brouillon
+  En_attente_expertise
+  Rejetee
+  Programmee
+  Annulee
+  En_cours
+  Prolongee
+  Cloturee
+  Infructueuse
+  Adjugee
+  Defaut_de_paiement
+  Solde_paye
+  En_litige
+  Livree_et_payee
+  Remboursee
+}
+
+enum StatutCaution {
+  BLOQUEE
+  RESTITUEE
+  SAISIE
+  IMPUTEE
+}
+
+enum StatutPaiement {
+  EN_ATTENTE
+  VALIDE
+  REMBOURSE
+}
+
+enum StatutLivraison {
+  EN_COURS
+  CONFIRMEE
+  LITIGE
+}
+
+enum StatutLitige {
+  OUVERT
+  RESOLU
+  CLOS
+}
+
+enum DecisionArbitrage {
+  REMBOURSEMENT_ACHETEUR
+  LIBERATION_VENDEUR
+}
+
+abstract class Utilisateur <<abstract>> {
+  - idUser : long
+  - nom : string
+  - email : string {unique}
+  - telephone : string
+  - motDePasseHash : string
+  - dateCreation : datetime
+  - estActif : bool
+  + authentifier(email: string, mdp: string) : bool
+  + desactiver() : void
+}
+
+class Acheteur
+class Vendeur {
+  - rib : string {unique}
+}
+class Expert {
+  - specialite : string
+}
+class Admin {
+  - niveauHabilitation : string
+}
+
+Utilisateur <|-- Acheteur
+Utilisateur <|-- Vendeur
+Utilisateur <|-- Expert
+Utilisateur <|-- Admin
+note right of Acheteur : Spécialisation {complete, overlapping}\n(tâches ADMIN séparées, RG02)
+
+class Categorie {
+  - idCategorie : long
+  - libelle : string {unique}
+}
+
+class ArticleLot {
+  - idLot : long
+  - titre : string
+  - description : string
+  - photosUrl : string
+  - valeurEstimee : decimal
+  - prixReserve : decimal
+  + deposer() : void
+  + soumettreEnchere() : Enchere
+}
+
+class LotStandard {
+  - etatUsage : string
+}
+class LotDeValeur {
+  - certificatAuthenticite : string
+}
+ArticleLot <|-- LotStandard
+ArticleLot <|-- LotDeValeur
+note right of LotStandard : Partition {complete, disjoint}\n(discriminant typeLot au MLD, RG06)
+
+class Expertise {
+  - idExpertise : long
+  - dateExpertise : datetime
+  - avis : AvisExpertise
+  - motifRejet : string
+  - valeurExpertisee : decimal
+  + valider(val: decimal) : void
+  + rejeter(motif: string) : void
+}
+
+class Enchere {
+  - idEnchere : long
+  - dateDebut : datetime
+  - dateFin : datetime
+  - prixDepart : decimal
+  - pasMin : decimal
+  - achatImmediat : decimal
+  - etat : EtatEnchere
+  + demarrer() : void
+  + prolonger(minutes: int) : void
+  + cloturer() : DecisionCloture
+  + executerAchatImmediat(a: Acheteur) : void
+}
+
+class DecisionCloture {
+  - idDecision : long
+  - dateDecision : datetime
+  - typeIssue : string
+  - commentaire : string
+}
+
+class CautionSequestre {
+  - idCaution : long
+  - tauxCaution : decimal
+  - montantCaution : decimal
+  - dateVersement : datetime
+  - statutCaution : StatutCaution
+  + bloquer() : bool
+  + restituer() : void
+  + saisir(motif: string) : void
+  + imputer() : decimal
+}
+
+class Offre {
+  - idOffre : long
+  - montantOffre : decimal
+  - horodatage : datetime
+  + valider(pasMin: decimal) : bool
+}
+
+class PaiementSolde {
+  - idPaiement : long
+  - montantPaiement : decimal
+  - montantSolde : decimal
+  - datePaiement : datetime
+  - statutPaiement : StatutPaiement
+  + regler(montant: decimal) : bool
+}
+
+class Livraison {
+  - idLivraison : long
+  - adresseLivraison : string
+  - statutLivraison : StatutLivraison
+  - dateConfirmation : datetime
+  + confirmerReception() : void
+}
+
+class Litige {
+  - idLitige : long
+  - dateOuverture : datetime
+  - motifLitige : string
+  - statutLitige : StatutLitige
+  - decisionArbitrage : DecisionArbitrage
+  - dateDecision : datetime
+  + arbitrer(decision: DecisionArbitrage) : void
+}
+
+Categorie "1" -- "0..*" ArticleLot : classer
+Vendeur "1" -- "0..*" ArticleLot : deposer
+Expert "0..*" -- "0..*" ArticleLot : mandater {X != deposer, RG09}
+ArticleLot "1" -- "0..*" Expertise : evaluer
+Expert "1" -- "0..*" Expertise : realiser
+ArticleLot "1" -- "0..*" Enchere : soumettre
+Acheteur "0..*" -- "0..*" Enchere : inscrireReglement
+Acheteur "0..*" -- "0..*" Enchere : suivreFavori
+Acheteur "0..1" -- "0..*" Enchere : adjugerA {subset inscrire}
+Enchere "1" -- "0..1" DecisionCloture : cloturer
+Acheteur "1" -- "0..*" CautionSequestre : verser
+Enchere "1" -- "0..*" CautionSequestre : garantir
+DecisionCloture "0..1" -- "0..*" CautionSequestre : statuer {XT}
+CautionSequestre "1" -- "0..*" Offre : couvrir
+Enchere "1" -- "0..1" PaiementSolde : regler
+Enchere "1" -- "0..1" Livraison : livrer
+Livraison "0..1" -- "0..1" PaiementSolde : liberationSequestre {=}
+Livraison "1" -- "0..1" Litige : contester
+Utilisateur "1" -- "0..*" Litige : ouvrir
+Admin "0..1" -- "0..*" Litige : arbitrer
+@enduml

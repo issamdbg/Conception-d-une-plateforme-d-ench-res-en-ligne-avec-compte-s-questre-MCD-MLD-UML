@@ -1,0 +1,26 @@
+flowchart TD
+    S((Start)) --> D["[Vendeur] Déposer lot (photos, desc.)"]
+    D --> Q1{"Lot de valeur ?"}
+    Q1 -->|Non : standard| P["[Système] Programmer enchère (RG10)"]
+    Q1 -->|Oui : valeur| EX["[Expert] Evaluer lot (RG09)"]
+    EX --> Q2{"Avis valide ?"}
+    Q2 -->|Non| R["[Expert] motifRejet → [Vendeur] Corriger (RG08)"]
+    R --> EX
+    Q2 -->|Oui| P
+    P --> O["[Système] Ouvrir enchère"]
+    O --> C["[Acheteur] CGU + Caution 20 % + Offres / Achat immédiat"]
+    C --> CL["[Système] Anti-sniping +2 min & clôture"]
+    CL --> Q3{"Offre >= prixReserve ?"}
+    Q3 -->|Non| INF["[Système] Infructueuse + restituer cautions"] --> END1(((Fin)))
+    Q3 -->|Oui| ADJ["[Système] Adjuger + restituer perdants"]
+    ADJ --> PAY["[Acheteur] Payer solde 80 % <= 48 h"]
+    PAY --> Q4{"Payé sous 48 h ?"}
+    Q4 -->|Non| DEF["[Système] Défaut paiement + saisir caution 20 %"] --> END2(((Fin)))
+    Q4 -->|Oui| LIV["[Livreur] Livrer le lot"]
+    LIV --> Q5{"Réception confirmée ?"}
+    Q5 -->|Oui| LIB1["[Système] Libérer fonds vers RIB vendeur"] --> END3(((Fin)))
+    Q5 -->|Non| LIT["[Système] Ouvrir litige & geler fonds"]
+    LIT --> ARB["[Admin] Arbitrer le litige"]
+    ARB --> Q6{"Décision ?"}
+    Q6 -->|Remboursement| REMB["[Système] Rembourser acheteur"] --> END4(((Fin)))
+    Q6 -->|Libération| LIB2["[Système] Libérer fonds vendeur"] --> END5(((Fin)))

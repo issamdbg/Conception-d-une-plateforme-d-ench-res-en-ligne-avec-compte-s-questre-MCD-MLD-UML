@@ -1,0 +1,85 @@
+erDiagram
+    CATEGORIE ||--o{ ARTICLE_LOT : "Classer (0,n / 1,1)"
+    UTILISATEUR ||--o{ ARTICLE_LOT : "Deposer (0,n / 1,1)"
+    ARTICLE_LOT ||--o{ EXPERTISE : "Evaluer (0,n / 1,1)"
+    UTILISATEUR ||--o{ EXPERTISE : "Realiser (0,n / 1,1)"
+    ARTICLE_LOT ||--o{ ENCHERE : "Soumettre (0,n / 1,1)"
+    UTILISATEUR ||--o{ CAUTION_SEQUESTRE : "Verser (0,n / 1,1)"
+    ENCHERE ||--o{ CAUTION_SEQUESTRE : "Garantir (0,n / 1,1)"
+    CAUTION_SEQUESTRE ||--o{ OFFRE : "Couvrir (0,n / 1,1)"
+    ENCHERE ||--o| PAIEMENT_SOLDE : "Regler (0,1 / 1,1)"
+    ENCHERE ||--o| LIVRAISON : "Livrer (0,1 / 1,1)"
+    LIVRAISON ||--o| LITIGE : "Contester (0,1 / 1,1)"
+    UTILISATEUR ||--o{ LITIGE : "Ouvrir (0,n / 1,1)"
+    UTILISATEUR ||--o{ LITIGE : "Arbitrer (0,n / 0,1)"
+
+    CATEGORIE {
+        bigint idCategorie PK
+        varchar libelle UK
+    }
+    ARTICLE_LOT {
+        bigint idLot PK
+        varchar titre
+        text description
+        varchar photosUrl
+        decimal valeurEstimee
+        decimal prixReserve
+    }
+    EXPERTISE {
+        bigint idExpertise PK
+        datetime dateExpertise
+        enum avis
+        varchar motifRejet
+        decimal valeurExpertisee
+    }
+    UTILISATEUR {
+        bigint idUser PK
+        varchar nom
+        varchar email UK
+        varchar telephone
+        varchar motDePasseHash
+        datetime dateCreation
+        boolean estActif
+    }
+    ENCHERE {
+        bigint idEnchere PK
+        datetime dateDebut
+        datetime dateFin
+        decimal prixDepart
+        decimal pasMin
+        decimal achatImmediat
+        enum etat
+    }
+    CAUTION_SEQUESTRE {
+        bigint idCaution PK
+        decimal tauxCaution
+        decimal montantCaution
+        datetime dateVersement
+        enum statutCaution
+    }
+    OFFRE {
+        bigint idOffre PK
+        decimal montantOffre
+        datetime horodatage
+    }
+    PAIEMENT_SOLDE {
+        bigint idPaiement PK
+        decimal montantPaiement
+        decimal montantSolde
+        datetime datePaiement
+        enum statutPaiement
+    }
+    LIVRAISON {
+        bigint idLivraison PK
+        varchar adresseLivraison
+        enum statutLivraison
+        datetime dateConfirmation
+    }
+    LITIGE {
+        bigint idLitige PK
+        datetime dateOuverture
+        varchar motifLitige
+        enum statutLitige
+        text decisionArbitrage
+        datetime dateDecision
+    }

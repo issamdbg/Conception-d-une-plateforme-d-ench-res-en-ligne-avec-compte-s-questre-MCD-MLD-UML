@@ -1,0 +1,60 @@
+@startuml cvo_enchere
+title Cycle de Vie de l'Objet (CVO) — Enchère (15 états · 20 transitions)
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam state {
+  BackgroundColor #F8FAFC
+  BorderColor #0A2540
+  FontColor #0F172A
+  StartColor #00875A
+  EndColor #0A2540
+  ArrowColor #0A2540
+}
+
+state "Brouillon" as Brouillon
+state "En attente d'expertise" as EnAttente #FFFBEB
+state "Rejetée (révisable)" as Rejetee #FFF7ED
+state "Programmée" as Programmee
+state "En cours" as EnCours #F0F9FF
+state "Prolongée anti-sniping" as Prolongee #F0F9FF
+state "Clôturée" as Cloturee
+state "Adjugée / Attente solde (80 %)" as Adjugee #FFFBEB
+state "Solde payé / En livraison" as SoldePaye #ECFDF5
+state "En litige (fonds gelés)" as EnLitige #FEF2F2
+state "Annulée" as Annulee #E2E8F0
+state "Infructueuse" as Infructueuse #E2E8F0
+state "Défaut de paiement (saisie 20 %)" as DefautPaiement #FEE2E2
+state "Livrée & payée" as LivreePayee #DCFCE7
+state "Remboursée (litige)" as Remboursee #E0F2FE
+
+[*] --> Brouillon
+Brouillon --> EnAttente : dépôt LOT_DE_VALEUR [RG07]
+Brouillon --> Programmee : dépôt LOT_STANDARD — direct [RG07]
+EnAttente --> Programmee : avis = VALIDEE
+EnAttente --> Rejetee : avis = REJETEE + motifRejet [RG08]
+Rejetee --> EnAttente : correction vendeur / ré-expertise [RG08]
+Programmee --> Annulee : annulation vendeur avant dateDebut [RG12]
+Programmee --> EnCours : dateDebut atteinte [RG10]
+EnCours --> Annulee : annulation vendeur sans offre valide [RG12]
+EnCours --> Prolongee : offre valide < 2 min avant dateFin [RG19]
+Prolongee --> Prolongee : nouvelle offre < 2 min / dateFin += 2 min [RG19]
+EnCours --> Adjugee : achatImmediat exercé [RG18]
+Prolongee --> Adjugee : achatImmediat exercé [RG18]
+EnCours --> Cloturee : dateFin atteinte
+Prolongee --> Cloturee : délai écoulé sans nouvelle offre
+Cloturee --> Adjugee : meilleure offre >= prixReserve [RG17]
+Cloturee --> Infructueuse : 0 offre ou < prixReserve [RG17]
+Adjugee --> DefautPaiement : solde 80 % non réglé > 48 h [RG15]
+Adjugee --> SoldePaye : solde 80 % réglé <= 48 h [RG14]
+SoldePaye --> LivreePayee : confirmation réception livreur [RG21]
+SoldePaye --> EnLitige : anomalie / contestation + motifLitige [RG22]
+EnLitige --> Remboursee : arbitrage REMBOURSEMENT_ACHETEUR [RG22]
+EnLitige --> LivreePayee : arbitrage LIBERATION_VENDEUR [RG22]
+
+Annulee --> [*]
+Infructueuse --> [*]
+DefautPaiement --> [*]
+LivreePayee --> [*]
+Remboursee --> [*]
+@enduml

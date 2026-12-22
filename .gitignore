@@ -1,0 +1,42 @@
+# ============================================================================
+# .gitignore — Projet CSI : Enchères en ligne & compte séquestre
+# Les livrables (PDF, DOCX, PPTX, PNG 300 DPI) et les sources (.mmd, .puml,
+# .sql, .txt, .md) sont volontairement versionnés : ne PAS les ignorer.
+# ============================================================================
+
+# --- Système d'exploitation ---
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+._*
+
+# --- Fichiers temporaires Microsoft Office ---
+~$*
+*.tmp
+*.bak
+*.wbk
+
+# --- Éditeurs / IDE ---
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# --- Outils locaux (PlantUML / Java / générateurs) ---
+*.jar
+*.class
+plantuml.jar
+
+# --- Python / Node (si scripts de génération ajoutés plus tard) ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+node_modules/
+npm-debug.log*
+
+# --- Logs et divers ---
+*.log

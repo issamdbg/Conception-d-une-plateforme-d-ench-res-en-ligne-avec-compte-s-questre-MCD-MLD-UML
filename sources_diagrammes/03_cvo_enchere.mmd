@@ -1,0 +1,30 @@
+stateDiagram-v2
+    [*] --> Brouillon
+    Brouillon --> EnAttenteExpertise : dépôt lot de valeur (RG07)
+    Brouillon --> Programmee : dépôt lot standard (RG07)
+    EnAttenteExpertise --> Programmee : expertise validée
+    EnAttenteExpertise --> Rejetee : expertise rejetée + motifRejet (RG08)
+    Rejetee --> EnAttenteExpertise : correction vendeur / ré-expertise (RG08)
+    Programmee --> Annulee : annulation vendeur avant début (RG12)
+    Programmee --> EnCours : dateDebut atteinte (RG10)
+    EnCours --> Annulee : annulation sans offre (RG12)
+    EnCours --> Prolongee : offre valide < 2 min (RG19)
+    Prolongee --> Prolongee : nouvelle offre < 2 min / dateFin += 2 min (RG19)
+    Prolongee --> Cloturee : délai écoulé sans offre
+    EnCours --> Cloturee : dateFin atteinte sans prolongation
+    EnCours --> Adjugee : achatImmediat exercé (RG18)
+    Prolongee --> Adjugee : achatImmediat exercé (RG18)
+    Cloturee --> Adjugee : meilleure offre >= prixReserve (RG17)
+    Cloturee --> Infructueuse : 0 offre ou offre < prixReserve (RG17)
+    Adjugee --> DefautPaiement : solde 80 % non payé > 48 h (RG15)
+    Adjugee --> SoldePaye : solde 80 % réglé <= 48 h (RG14)
+    SoldePaye --> EnLitige : anomalie / contestation (RG22)
+    SoldePaye --> LivreePayee : confirmation livreur (RG21)
+    EnLitige --> LivreePayee : arbitrage LIBERATION_VENDEUR (RG22)
+    EnLitige --> Remboursee : arbitrage REMBOURSEMENT_ACHETEUR (RG22)
+
+    Annulee --> [*]
+    Infructueuse --> [*]
+    DefautPaiement --> [*]
+    LivreePayee --> [*]
+    Remboursee --> [*]

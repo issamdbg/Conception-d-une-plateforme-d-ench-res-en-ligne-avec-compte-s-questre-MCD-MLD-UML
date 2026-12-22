@@ -1,0 +1,56 @@
+@startuml 03_cvo_enchere
+title Cycle de Vie de l'Objet (CVO) — Enchère
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam state {
+  BackgroundColor #F8FAFC
+  BorderColor #0A2540
+  StartColor #00875A
+  EndColor #0A2540
+}
+
+state "En attente d'expertise" as EnAttente
+state "Rejetée (révisable)" as Rejetee
+state "Programmée" as Programmee
+state "En cours" as EnCours
+state "Prolongée anti-sniping" as Prolongee
+state "Clôturée" as Cloturee
+state "Adjugée / Attente solde (80 %)" as Adjugee
+state "Solde payé / En livraison" as SoldePaye
+state "En litige (fonds gelés)" as EnLitige
+state "Annulée" as Annulee #E2E8F0
+state "Infructueuse" as Infructueuse #E2E8F0
+state "Défaut de paiement (saisie 20 %)" as DefautPaiement #FEE2E2
+state "Livrée & payée" as LivreePayee #DCFCE7
+state "Remboursée (litige)" as Remboursee #E0F2FE
+
+[*] --> Brouillon
+Brouillon --> EnAttente : dépôt LOT_DE_VALEUR (RG07)
+Brouillon --> Programmee : dépôt LOT_STANDARD (RG07)
+EnAttente --> Programmee : avis = VALIDEE
+EnAttente --> Rejetee : avis = REJETEE + motifRejet (RG08)
+Rejetee --> EnAttente : correction & ré-expertise (RG08)
+Programmee --> Annulee : annulation vendeur (RG12)
+Programmee --> EnCours : dateDebut atteinte
+EnCours --> Annulee : annulation sans offre (RG12)
+EnCours --> Prolongee : offre < 2 min (RG19)
+Prolongee --> Prolongee : nouvelle offre < 2 min / dateFin += 2 min
+Prolongee --> Cloturee : délai écoulé
+EnCours --> Cloturee : dateFin atteinte
+EnCours --> Adjugee : achatImmediat (RG18)
+Prolongee --> Adjugee : achatImmediat (RG18)
+Cloturee --> Adjugee : offre >= prixReserve
+Cloturee --> Infructueuse : 0 offre ou < prixReserve (RG17)
+Adjugee --> DefautPaiement : > 48 h sans solde (RG15)
+Adjugee --> SoldePaye : solde réglé <= 48 h (RG14)
+SoldePaye --> EnLitige : contestation (RG22)
+SoldePaye --> LivreePayee : confirmation livreur (RG21)
+EnLitige --> LivreePayee : arbitrage LIBERATION_VENDEUR
+EnLitige --> Remboursee : arbitrage REMBOURSEMENT_ACHETEUR
+
+Annulee --> [*]
+Infructueuse --> [*]
+DefautPaiement --> [*]
+LivreePayee --> [*]
+Remboursee --> [*]
+@enduml

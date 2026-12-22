@@ -1,0 +1,135 @@
+classDiagram
+    class Utilisateur {
+        <<abstract>>
+        -long idUser
+        -string nom
+        -string email
+        -string telephone
+        -string motDePasseHash
+        -datetime dateCreation
+        -bool estActif
+        +authentifier(email, mdp) bool
+        +desactiver() void
+    }
+    class Acheteur
+    class Vendeur {
+        -string rib
+    }
+    class Expert {
+        -string specialite
+    }
+    class Admin {
+        -string niveauHabilitation
+    }
+    Utilisateur <|-- Acheteur
+    Utilisateur <|-- Vendeur
+    Utilisateur <|-- Expert
+    Utilisateur <|-- Admin
+
+    class Categorie {
+        -long idCategorie
+        -string libelle
+    }
+    class ArticleLot {
+        -long idLot
+        -string titre
+        -string description
+        -string photosUrl
+        -decimal valeurEstimee
+        -decimal prixReserve
+        +deposer() void
+        +soumettreEnchere() Enchere
+    }
+    class LotStandard {
+        -string etatUsage
+    }
+    class LotDeValeur {
+        -string certificatAuthenticite
+    }
+    ArticleLot <|-- LotStandard
+    ArticleLot <|-- LotDeValeur
+
+    class Expertise {
+        -long idExpertise
+        -datetime dateExpertise
+        -AvisExpertise avis
+        -string motifRejet
+        -decimal valeurExpertisee
+    }
+    class Enchere {
+        -long idEnchere
+        -datetime dateDebut
+        -datetime dateFin
+        -decimal prixDepart
+        -decimal pasMin
+        -decimal achatImmediat
+        -EtatEnchere etat
+        +demarrer() void
+        +prolonger(minutes) void
+        +cloturer() DecisionCloture
+        +executerAchatImmediat(a) void
+    }
+    class DecisionCloture {
+        -long idDecision
+        -datetime dateDecision
+        -string typeIssue
+        -string commentaire
+    }
+    class CautionSequestre {
+        -long idCaution
+        -decimal tauxCaution
+        -decimal montantCaution
+        -datetime dateVersement
+        -StatutCaution statutCaution
+        +bloquer() bool
+        +restituer() void
+        +saisir(motif) void
+        +imputer() decimal
+    }
+    class Offre {
+        -long idOffre
+        -decimal montantOffre
+        -datetime horodatage
+        +valider(pasMin) bool
+    }
+    class PaiementSolde {
+        -long idPaiement
+        -decimal montantPaiement
+        -decimal montantSolde
+        -datetime datePaiement
+        -StatutPaiement statutPaiement
+        +regler(montant) bool
+    }
+    class Livraison {
+        -long idLivraison
+        -string adresseLivraison
+        -StatutLivraison statutLivraison
+        -datetime dateConfirmation
+        +confirmerReception() void
+    }
+    class Litige {
+        -long idLitige
+        -datetime dateOuverture
+        -string motifLitige
+        -StatutLitige statutLitige
+        -string decisionArbitrage
+        -datetime dateDecision
+        +arbitrer(decision) void
+    }
+
+    Categorie "1" -- "0..*" ArticleLot : classer
+    Vendeur "1" -- "0..*" ArticleLot : deposer
+    Expert "0..*" -- "0..*" ArticleLot : mandater
+    ArticleLot "1" -- "0..*" Expertise : evaluer
+    Expert "1" -- "0..*" Expertise : realiser
+    ArticleLot "1" -- "0..*" Enchere : soumettre
+    Enchere "1" -- "0..1" DecisionCloture : cloturer
+    Acheteur "1" -- "0..*" CautionSequestre : verser
+    Enchere "1" -- "0..*" CautionSequestre : garantir
+    CautionSequestre "1" -- "0..*" Offre : couvrir
+    Enchere "1" -- "0..1" PaiementSolde : regler
+    Enchere "1" -- "0..1" Livraison : livrer
+    Livraison "0..1" -- "0..1" PaiementSolde : liberationSequestre
+    Livraison "1" -- "0..1" Litige : contester
+    Utilisateur "1" -- "0..*" Litige : ouvrir
+    Admin "0..1" -- "0..*" Litige : arbitrer

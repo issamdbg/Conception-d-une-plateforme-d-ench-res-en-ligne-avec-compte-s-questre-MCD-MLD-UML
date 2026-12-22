@@ -1,0 +1,77 @@
+flowchart TB
+    %% MCD Etendu Unifie — Alignement : Rapport corrige (Chapitre 4, Tables 7-8 & Figure 3)
+    %% 2 specialisations (T, XT), entite DECISION_CLOTURE et 6 contraintes inter-associations Merise
+
+    subgraph H1["Specialisation 1 : UTILISATEUR — Totalite (T) avec chevauchement (sauf taches ADMIN)"]
+        U["UTILISATEUR<br/><u>idUser</u>, nom, email UK, telephone,<br/>motDePasseHash, dateCreation, estActif"]
+        T1(("T"))
+        A["ACHETEUR<br/>(#idUser)"]
+        V["VENDEUR<br/>(#idUser), rib UK"]
+        E["EXPERT<br/>(#idUser), specialite"]
+        AD["ADMIN<br/>(#idUser), niveauHabilitation"]
+        U --- T1
+        T1 --> A
+        T1 --> V
+        T1 --> E
+        T1 --> AD
+    end
+
+    subgraph H2["Specialisation 2 : ARTICLE_LOT — Partition (XT, RG06)"]
+        L["ARTICLE_LOT<br/><u>idLot</u>, titre, description, photosUrl,<br/>valeurEstimee, prixReserve"]
+        XT1(("XT"))
+        LS["LOT_STANDARD<br/>(#idLot), etatUsage"]
+        LV["LOT_DE_VALEUR<br/>(#idLot), certificatAuthenticite"]
+        L --- XT1
+        XT1 --> LS
+        XT1 --> LV
+    end
+
+    CAT["CATEGORIE<br/><u>idCategorie</u>, libelle UK"]
+    EXP["EXPERTISE<br/><u>idExpertise</u>, dateExpertise, avis,<br/>motifRejet, valeurExpertisee"]
+    ENC["ENCHERE<br/><u>idEnchere</u>, dateDebut, dateFin,<br/>prixDepart, pasMin, achatImmediat, etat"]
+    DC["DECISION_CLOTURE<br/><u>idDecision</u>, dateDecision,<br/>typeIssue, commentaire"]
+    CS["CAUTION_SEQUESTRE<br/><u>idCaution</u>, tauxCaution, montantCaution,<br/>dateVersement, statutCaution"]
+    OFF["OFFRE<br/><u>idOffre</u>, montantOffre, horodatage"]
+    PS["PAIEMENT_SOLDE<br/><u>idPaiement</u>, montantPaiement, montantSolde,<br/>datePaiement, statutPaiement"]
+    LIV["LIVRAISON<br/><u>idLivraison</u>, adresseLivraison,<br/>statutLivraison, dateConfirmation"]
+    LIT["LITIGE<br/><u>idLitige</u>, dateOuverture, motifLitige,<br/>statutLitige, decisionArbitrage, dateDecision"]
+
+    %% Associations noyau + etendues
+    CAT ---|"Classer (0,n / 1,1) — ∅ vs Evaluer"| L
+    V ---|"Deposer (0,n / 1,1)"| L
+    E ---|"Mandater_Expert (0,n / 0,n) [dateMandat]"| L
+    L ---|"Evaluer (0,n / 1,1)"| EXP
+    E ---|"Realiser (0,n / 1,1)"| EXP
+    L ---|"Soumettre (0,n / 1,1)"| ENC
+
+    A ---|"Inscrire_Reglement (0,n / 0,n) [dateAcceptation]"| ENC
+    A ---|"Adjuger_A (0,n / 0,1) [dateAdjudication]"| ENC
+    A ---|"Suivre_Favori (0,n / 0,n) [dateAjout]"| ENC
+
+    ENC ---|"Cloturer (0,1 / 1,1)"| DC
+    A ---|"Verser (0,n / 1,1)"| CS
+    ENC ---|"Garantir (0,n / 1,1)"| CS
+    CS ---|"Couvrir (0,n / 1,1)"| OFF
+
+    CS ---|"Restituer (0,1 / 0,n) [dateRestitution]"| DC
+    CS ---|"Saisir (0,1 / 0,n) [motifSaisie]"| DC
+    CS ---|"Imputer (0,1 / 0,n) [montantImpute]"| DC
+
+    ENC ---|"Regler (0,1 / 1,1)"| PS
+    ENC ---|"Livrer (0,1 / 1,1)"| LIV
+    LIV ---|"Confirmer_Reception (0,1 / 0,1)"| PS
+    LIV ---|"Liberer_Sequestre (0,1 / 0,1)"| PS
+    LIV ---|"Contester (0,1 / 1,1)"| LIT
+    U ---|"Ouvrir (0,n / 1,1)"| LIT
+    AD ---|"Arbitrer (0,n / 0,1)"| LIT
+
+    %% 6 Contraintes inter-associations Merise (syntaxes strictes : memes entites)
+    subgraph CONTRAINTES["Synthese des 6 contraintes inter-associations Merise"]
+        direction LR
+        C1["1. X Exclusion (RG09)<br/>Deposer ⊗ Mandater_Expert<br/>(UTILISATEUR ↔ ARTICLE_LOT)"]
+        C2["2. I Inclusion (RG04, RG14)<br/>Adjuger_A ⊆ Inscrire_Reglement<br/>(ACHETEUR ↔ ENCHERE)"]
+        C3["3. T Totalite (RG02)<br/>Specialisation UTILISATEUR<br/>(>= 1 role, chevauchement permis)"]
+        C4["4. XT Partition (RG15, RG16)<br/>Restituer ⊕ Saisir ⊕ Imputer<br/>(CAUTION_SEQUESTRE ↔ DECISION_CLOTURE)"]
+        C5["5. = Egalite (RG21)<br/>Confirmer_Reception = Liberer_Sequestre<br/>(LIVRAISON ↔ PAIEMENT_SOLDE)"]
+        C6["6. ∅ Absence (RG05, RG08)<br/>Classer vs Evaluer ;<br/>Suivre_Favori vs Inscrire_Reglement"]
+    end
