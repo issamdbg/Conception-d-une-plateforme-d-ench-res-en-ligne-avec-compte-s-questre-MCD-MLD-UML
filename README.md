@@ -67,6 +67,10 @@ cible **PostgreSQL 14+** (validé sur PostgreSQL 18) :
 - note d'adaptation MySQL 8+ en en-tête du script.
 
 ```bash
+# 1) Créer la base une seule fois (le script ne contient pas de CREATE DATABASE)
+createdb -U postgres encheres_sequestre
+
+# 2) Exécuter le schéma complet (transaction BEGIN … COMMIT incluse)
 psql -U postgres -d encheres_sequestre -f Modeles_Sources_CSI_Encheres/01_Merise/schema_relationnel_3nf.sql
 ```
 
